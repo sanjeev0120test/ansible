@@ -20,6 +20,13 @@ if [ -z "${EC2_KEY_PAIR_NAME:-}" ]; then
   echo "  It is NOT the path to your .pem — use EC2_SSH_PRIVATE_KEY or ~/.ssh/ec2-keypair.pem for SSH." >&2
   exit 1
 fi
+if [ "${ALLOW_SSH_ANYWHERE:-no}" != "yes" ]; then
+  if [ -z "${EC2_SSH_CIDR:-}" ] || [ "${EC2_SSH_CIDR}" = "0.0.0.0/0" ]; then
+    echo "ERROR: Set EC2_SSH_CIDR in .env to your public IP (example: 203.0.113.10/32)." >&2
+    echo "  SSH from 0.0.0.0/0 is refused unless ALLOW_SSH_ANYWHERE=yes." >&2
+    exit 1
+  fi
+fi
 if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SECRET_ACCESS_KEY:-}" ]; then
   echo "ERROR: AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY must both be set in .env for provisioning." >&2
   exit 1

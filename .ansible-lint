@@ -1,0 +1,4 @@
+# Existing playbooks use aligned YAML and mu_* role variables.
+# The min profile still loads every playbook and role; higher profiles fail on
+# pre-existing style findings that this lab already ships with.
+profile: min

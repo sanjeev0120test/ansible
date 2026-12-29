@@ -59,7 +59,7 @@ After **`run_ec2_provision.sh`**, you should see your lab instances in the EC2 c
 | Apply a **repeatable** SSH baseline: users, keys, sudo, SSH daemon settings | `playbooks/site.yml` (imports `ping.yml`, `create_linux_users.yml`, `configure_managed_identity.yml`, `harden_ssh.yml`) and role `roles/managed_user/` |
 | Capture **point-in-time evidence** on instances without manual SSH | `playbooks/report_audit.yml`, `report_security.yml` → files under `reports/` |
 | Reduce **idle compute** charges | `ec2_stop.yml` (EBS and other charges still follow AWS pricing) |
-| **Clean up** lab instances vs a broader region cleanup per `ec2_nuke.yml` | `run_ec2_terminate.sh` vs `run_ec2_nuke.sh` (see playbook headers) |
+| **Clean up** lab instances vs tagged lab volumes, EIPs, and security groups per `ec2_nuke.yml` | `run_ec2_terminate.sh` vs `run_ec2_nuke.sh` (see playbook headers) |
 
 **Not implemented in this tree**: application releases, containers, orchestration beyond these playbooks, multi-region design, and AWS services not touched by the YAML in `playbooks/`.
 
@@ -175,8 +175,8 @@ bash scripts/check_setup.sh
 | Step | Action | Command or rule |
 |:---:|:---|:---|
 | **1** | Dependencies | `bash scripts/install_dependencies.sh` |
-| **2** | Local config | `cp .env.example .env` then edit. Minimum keys: **`AWS_ACCESS_KEY_ID`**, **`AWS_SECRET_ACCESS_KEY`**, **`AWS_DEFAULT_REGION`**, **`EC2_KEY_PAIR_NAME`**, **`EC2_INSTANCE_COUNT`**, **`EC2_INSTANCE_TYPE`** (see **`.env.example`**). |
-| **3** | IAM | Attach **`iam/ec2-ansible-lab-policy.json`** (inline JSON) or **`AmazonEC2FullAccess`**. |
+| **2** | Local config | `cp .env.example .env` then edit. Minimum keys: **`AWS_ACCESS_KEY_ID`**, **`AWS_SECRET_ACCESS_KEY`**, **`AWS_DEFAULT_REGION`**, **`EC2_KEY_PAIR_NAME`**, **`EC2_SSH_CIDR`**, **`EC2_INSTANCE_COUNT`**, **`EC2_INSTANCE_TYPE`** (see **`.env.example`**). |
+| **3** | IAM | Attach **`iam/ec2-ansible-lab-policy.json`** (inline JSON). |
 | **4** | Key pair (optional helper) | `set -a && . .env && set +a` then `.venv/bin/python scripts/_create_keypair.py` — creates **`ansible-lab-key`**, writes **`~/.ssh/ansible-lab-key.pem`** when new (see script). |
 | **5** | Preflight | `bash scripts/check_setup.sh` — **WARN** on empty **`EC2_HOST_*`** before first provision is expected. |
 | **6** | Confirm AWS identity | `set -a && . .env && set +a` then `.venv/bin/aws sts get-caller-identity` — expect **`Account`**, **`Arn`**, **`UserId`**. |
@@ -334,10 +334,10 @@ For IAM, use **`iam/ec2-ansible-lab-policy.json`** as-is or as a template; it is
 
 | | **`ec2_terminate.yml`** | **`ec2_nuke.yml`** |
 |---|---|---|
-| **Scope** | Instances tagged **`Project=ansible-lab`** | **All** EC2 instances in **`AWS_DEFAULT_REGION`** (per playbook header) |
+| **Scope** | Instances tagged **`Project=ansible-lab`** | Instances, volumes, and EIPs tagged **`Project=ansible-lab`** (per playbook header) |
 | **EBS (detached)** | Not deleted by this playbook | Deleted per playbook |
 | **Unassociated EIPs** | Not released per this playbook | Released per playbook |
-| **Security groups** | Not deleted per this playbook | **`ManagedBy=ansible`** SGs per playbook |
+| **Security groups** | Not deleted per this playbook | **`Project=ansible-lab`** and **`ManagedBy=ansible`** SGs per playbook |
 | **Wrapper guard** | **`run_ec2_terminate.sh`**: 5 s pause | **`run_ec2_nuke.sh`**: preview + type **`yes`**; **`--check`** = dry-run |
 
 ### Optional helpers (not a full `site.yml`)
@@ -608,10 +608,9 @@ ansible-galaxy collection install -r requirements.yml \
 
 Your IAM user/role can authenticate (STS) but has **no EC2 permissions**. Ansible cannot list, start, stop, or provision instances until you fix IAM — **this is not an Ansible bug**.
 
-**Fix (pick one):**
+**Fix:**
 
-1. **Recommended for this repo:** AWS Console → **IAM** → **Users** → select your user (e.g. `test`) → **Add permissions** → **Create inline policy** (or customer managed policy) → **JSON** → paste the contents of **`iam/ec2-ansible-lab-policy.json`** in this repo → save and attach.
-2. Attach **`AmazonEC2FullAccess`** (broader than `iam/ec2-ansible-lab-policy.json`).
+AWS Console → **IAM** → **Users** → select your user (e.g. `test`) → **Add permissions** → **Create inline policy** (or customer managed policy) → **JSON** → paste the contents of **`iam/ec2-ansible-lab-policy.json`** in this repo → save and attach.
 
 Then re-run:
 
@@ -778,7 +777,7 @@ bash scripts/run_ec2_provision.sh --check
 | Component | Version constraint | Reference |
 |---|---|---|
 | ansible-core | Whatever `apt install ansible` pulls on your distro | `install_dependencies.sh` |
-| ansible.posix | `>=1.5.0` | `requirements.yml` |
+| ansible.posix | `2.1.0` | `requirements.yml` |
 | community.general | `>=9.0.0,<10.0.0` | `requirements.yml` |
 | amazon.aws | `>=8.2.0,<9.0.0` | `requirements.yml` |
 | Python 3 | System + `.venv` | `bootstrap_aws.sh` |
