@@ -1,10 +1,8 @@
----
 collections:
   # SSH authorized_key, profile_tasks/timer callbacks.
-  # Pinned <10.0.0 for compatibility with Ansible 2.16.x (Ubuntu apt).
-  # Upgrade this when you move to ansible-core 2.17+ (pip install ansible).
+  # 2.1.0 is compatible with ansible-core 2.16 (Ubuntu 24.04 / CI pin).
   - name: ansible.posix
-    version: ">=1.5.0"
+    version: "2.1.0"
 
   # General-purpose extras: pam_limits, timezone, etc.
   # community.general 9.x supports ansible-core 2.15/2.16.

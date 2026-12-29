@@ -201,7 +201,7 @@ PYEOF
   rm -f "$_ec2_check_py"
   case "$ec2_rc" in
     0) ok "ec2:DescribeInstances allowed (IAM OK for EC2 API playbooks)" ;;
-    3) fail "IAM denies EC2 API — attach $REPO_ROOT/iam/ec2-ansible-lab-policy.json (or AmazonEC2FullAccess). See README." ;;
+    3) fail "IAM denies EC2 API — attach $REPO_ROOT/iam/ec2-ansible-lab-policy.json. See README." ;;
     *) warn "EC2 DescribeInstances check failed (ec2_rc=$ec2_rc). Detail: ${ec2_err:-unknown}" ;;
   esac
 fi

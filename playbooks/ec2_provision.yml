@@ -39,6 +39,8 @@
     ec2_instance_type:   "{{ lookup('env', 'EC2_INSTANCE_TYPE')  | default('t3.micro', true) }}"
     ec2_project_tag:     "ansible-lab"
     ec2_sg_name:         "ansible-lab-sg"
+    ec2_ssh_cidr:        "{{ lookup('env', 'EC2_SSH_CIDR') | default('', true) }}"
+    allow_ssh_anywhere:  "{{ lookup('env', 'ALLOW_SSH_ANYWHERE') | default('no', true) }}"
     # Maps loop index (1-4) to .env var suffix and inventory hostname
     ec2_name_map:
       1: { env_var: "EC2_HOST_SERVER1", hostname: "server1" }
@@ -70,6 +72,18 @@
           - ec2_instance_count | int >= 1
           - ec2_instance_count | int <= 4
         fail_msg: "EC2_INSTANCE_COUNT must be 1–4 (free-tier recommended: 2)"
+      tags: [always]
+
+    - name: Assert SSH ingress is restricted to an operator CIDR
+      ansible.builtin.assert:
+        that:
+          - allow_ssh_anywhere == 'yes' or (ec2_ssh_cidr | length > 0)
+          - allow_ssh_anywhere == 'yes' or ec2_ssh_cidr != '0.0.0.0/0'
+          - allow_ssh_anywhere == 'yes' or (ec2_ssh_cidr is match('^[0-9./]+$'))
+        fail_msg: >-
+          Set EC2_SSH_CIDR in .env to your public IP with a prefix, for example
+          203.0.113.10/32. SSH from 0.0.0.0/0 is refused unless
+          ALLOW_SSH_ANYWHERE=yes is set for a throwaway lab.
       tags: [always]
 
     - name: Show provisioning plan
@@ -127,8 +141,8 @@
         rules:
           - proto:     tcp
             ports:     [22]
-            cidr_ip:   "0.0.0.0/0"
-            rule_desc: "SSH from anywhere (restrict to your IP in production)"
+            cidr_ip:   "{{ '0.0.0.0/0' if allow_ssh_anywhere == 'yes' else ec2_ssh_cidr }}"
+            rule_desc: "SSH from operator CIDR"
         rules_egress:
           - proto:   all
             cidr_ip: "0.0.0.0/0"

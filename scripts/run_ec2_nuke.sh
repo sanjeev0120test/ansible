@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# DESTRUCTIVE — terminates ALL EC2 instances + EBS volumes + EIPs + Ansible SGs in the
-# configured AWS region. Zeroes all billable resources created by this lab.
+# DESTRUCTIVE — terminates Project=ansible-lab EC2 instances, detached EBS volumes,
+# Elastic IPs, and ansible-lab security groups in the configured AWS region.
 #
 # Safety: shows a dry-run preview first, then requires you to type "yes".
 # Dry-run only (no changes): bash scripts/run_ec2_nuke.sh --check
@@ -36,11 +36,11 @@ fi
 # ── Interactive mode ──────────────────────────────────────────────────────────
 echo ""
 echo "╔════════════════════════════════════════════════════════════════════╗"
-echo "║  ⚠  AWS ACCOUNT NUKE — IRREVERSIBLE OPERATION                    ║"
+echo "║  ⚠  AWS LAB NUKE — IRREVERSIBLE OPERATION                        ║"
 echo "╠════════════════════════════════════════════════════════════════════╣"
 echo "║  Region : ${REGION}"
-echo "║  Deletes: ALL EC2 instances, detached EBS volumes, unassociated   ║"
-echo "║           Elastic IPs, and Ansible-managed security groups.       ║"
+echo "║  Deletes: Project=ansible-lab instances, detached EBS volumes,    ║"
+echo "║           Elastic IPs, and ansible-lab security groups.           ║"
 echo "╚════════════════════════════════════════════════════════════════════╝"
 echo ""
 echo "Running dry-run preview first..."

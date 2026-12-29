@@ -43,7 +43,7 @@ C) Every clone / machine: configure repo
 One-time: copy EC2 PEM key into WSL (adjust filename to match yours):
 
   mkdir -p ~/.ssh && chmod 700 ~/.ssh
-  cp "/mnt/c/Users/Pratiksha Sahu/Downloads/key pair.pem" ~/.ssh/ec2-keypair.pem
+  cp "/mnt/c/Users/<User>/Downloads/<your-key>.pem" ~/.ssh/ec2-keypair.pem
   chmod 600 ~/.ssh/ec2-keypair.pem
 
 Managed-user SSH keypair (if .keys/ is missing):
@@ -58,7 +58,6 @@ Re-install / upgrade collections + venv (if something is missing):
 If EC2 playbooks fail with UnauthorizedOperation / ec2:DescribeInstances:
   Your IAM user has keys but no EC2 permissions. In AWS: IAM → Users → your user
   → Add permissions → create policy from JSON: iam/ec2-ansible-lab-policy.json
-  (or attach managed policy AmazonEC2FullAccess for a personal lab).
 
 --------------------------------------------------------------------------------
 C.1) AWS EC2 — create instances (AWS Free Tier: t3.micro, us-east-1 in .env)

@@ -1,0 +1,40 @@
+name: ci
+
+# Playbook syntax and ansible-lint gate for pull requests and main.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ansible:
+    name: ansible
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install ansible-core and ansible-lint
+        run: python -m pip install "ansible-core==2.16.20" "ansible-lint==26.11.1"
+      - name: Install collections
+        run: ansible-galaxy collection install -r requirements.yml
+      - name: Prepare syntax-check fixtures
+        run: |
+          cp -n vars/managed_users.example.yml vars/managed_users.yml
+          cp -n inventory/hosts.SAMPLE.yml inventory/hosts.autogen.yml
+      - name: Syntax check
+        run: bash scripts/verify_syntax.sh
+      - name: ansible-lint
+        run: ansible-lint

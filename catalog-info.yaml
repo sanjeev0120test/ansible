@@ -2,10 +2,10 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: ansible
-  description: Platform component
+  description: Ansible EC2 lab for provisioning, configuring, and tearing down tagged Amazon Linux instances
   annotations:
     github.com/project-slug: sanjeev0120test/ansible
 spec:
-  type: service
-  lifecycle: production
+  type: application
+  lifecycle: experimental
   owner: sanjeev0120test
