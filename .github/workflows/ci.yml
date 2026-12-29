@@ -19,7 +19,7 @@ jobs:
   ansible:
     name: ansible
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -39,12 +39,27 @@ jobs:
       - name: Install collections
         run: |
           set -euo pipefail
-          # GitHub pins avoid Galaxy HTTP 503 retry loops that previously
-          # stretched this job past a minute.
-          ansible-galaxy collection install \
-            "git+https://github.com/ansible-collections/ansible.posix.git,2.1.0" \
-            "git+https://github.com/ansible-collections/community.general.git,9.5.9" \
-            "git+https://github.com/ansible-collections/amazon.aws.git,8.2.3"
+          ready() {
+            test -d ~/.ansible/collections/ansible_collections/ansible/posix \
+              && test -d ~/.ansible/collections/ansible_collections/community/general \
+              && test -d ~/.ansible/collections/ansible_collections/amazon/aws
+          }
+          if ready; then
+            echo "collection cache hit"
+            exit 0
+          fi
+          # GitHub pins avoid Galaxy HTTP 503 retry loops. Bound each clone so a
+          # hung fetch cannot consume the whole job timeout.
+          for attempt in 1 2; do
+            if timeout 90 ansible-galaxy collection install \
+              "git+https://github.com/ansible-collections/ansible.posix.git,2.1.0" \
+              "git+https://github.com/ansible-collections/community.general.git,9.5.9" \
+              "git+https://github.com/ansible-collections/amazon.aws.git,8.2.3"; then
+              exit 0
+            fi
+            echo "GitHub collection install failed (attempt ${attempt})"
+          done
+          ansible-galaxy collection install -r requirements.yml
       - name: Prepare syntax-check fixtures
         run: |
           cp -n vars/managed_users.example.yml vars/managed_users.yml
