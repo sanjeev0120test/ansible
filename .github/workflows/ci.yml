@@ -18,7 +18,7 @@ jobs:
   ansible:
     name: ansible
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -31,14 +31,18 @@ jobs:
       - name: Install collections
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4 5; do
+          for attempt in 1 2 3; do
             if ansible-galaxy collection install -r requirements.yml; then
               exit 0
             fi
             echo "galaxy install failed (attempt ${attempt}); retrying"
-            sleep $((attempt * 10))
+            sleep $((attempt * 5))
           done
-          exit 1
+          echo "Galaxy unavailable; installing pinned collections from GitHub"
+          ansible-galaxy collection install \
+            "git+https://github.com/ansible-collections/ansible.posix.git,2.1.0" \
+            "git+https://github.com/ansible-collections/community.general.git,9.5.9" \
+            "git+https://github.com/ansible-collections/amazon.aws.git,8.2.3"
       - name: Prepare syntax-check fixtures
         run: |
           cp -n vars/managed_users.example.yml vars/managed_users.yml
